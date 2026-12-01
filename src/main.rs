@@ -18,6 +18,7 @@ mod aoc2019;
 mod aoc2023;
 mod aoc2024;
 mod aoc2025;
+mod aoc2026;
 
 pub trait AocFn {
     fn call(&self, input: String) -> String;
@@ -41,7 +42,7 @@ pub type AocYear = &'static [AocDay];
 
 #[derive(Parser)]
 struct Cli {
-    #[clap(long, short, default_value = "2025")]
+    #[clap(long, short, default_value = "2026")]
     year: u16,
     day: u8,
     part: u8,
@@ -54,6 +55,7 @@ fn main() -> anyhow::Result<()> {
         2023 => aoc2023::DAYS,
         2024 => aoc2024::DAYS,
         2025 => aoc2025::DAYS,
+        2026 => aoc2026::DAYS,
         _ => bail!("invalid year"),
     };
     let day = days[cli.day as usize - 1];
