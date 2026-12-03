@@ -223,6 +223,25 @@ impl<T> Grid<T> {
         let cu = c.try_into().unwrap();
         *self.0.get_mut(ru).unwrap().get_mut(cu).unwrap() = t;
     }
+
+    pub fn iter(&self) -> GridIter<'_, T, false> {
+        GridIter {
+            grid: self,
+            min_bound: (0, 0),
+            max_bound: (self.h(), self.w()),
+            next: (0, 0),
+            vertical: false,
+        }
+    }
+    pub fn iter_bounds(&self, min: (usize, usize), max: (usize, usize)) -> GridIter<'_, T, false> {
+        GridIter {
+            grid: self,
+            min_bound: min,
+            max_bound: max,
+            next: min,
+            vertical: false,
+        }
+    }
 }
 impl<T> Grid<T>
 where
@@ -287,4 +306,137 @@ pub fn parse_grid_with<T>(input: impl AsRef<str>, f: impl Copy + Fn(char) -> T) 
             .map(|row| row.chars().map(f).collect())
             .collect(),
     )
+}
+
+pub struct GridIter<'a, T, const WITH_COORDS: bool> {
+    grid: &'a Grid<T>,
+    min_bound: (usize, usize),
+    max_bound: (usize, usize),
+    next: (usize, usize),
+    vertical: bool,
+}
+
+impl<'a, T, const WITH_COORDS: bool> GridIter<'a, T, WITH_COORDS> {
+    // returns
+    fn next_impl(&mut self) -> Option<((usize, usize), &'a T)> {
+        // exhaustion
+        if self.next.0 >= self.max_bound.0 {
+            return None;
+        }
+
+        let (r, c) = if self.vertical {
+            flipped(self.next)
+        } else {
+            self.next
+        };
+
+        let item = self.grid.try_get_ref(r, c)?;
+        //increment
+        self.next.1 += 1;
+        if self.next.1 >= self.max_bound.1 {
+            self.next = (self.next.0 + 1, self.min_bound.1);
+        }
+
+        Some(((r, c), item))
+    }
+
+    pub fn with_coords(self) -> GridIter<'a, T, true> {
+        GridIter { ..self }
+    }
+
+    pub fn vertical(self) -> Self {
+        if self.next != self.min_bound {
+            panic!("cannot make GridIter vertical after iteration has started");
+        }
+
+        Self {
+            vertical: true,
+            ..self
+        }
+    }
+}
+
+impl<'a, T> Iterator for GridIter<'a, T, true> {
+    type Item = ((usize, usize), &'a T);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.next_impl()
+    }
+}
+
+impl<'a, T> Iterator for GridIter<'a, T, false> {
+    type Item = &'a T;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.next_impl().map(|r| r.1)
+    }
+}
+
+fn flipped<T>(tuple: (T, T)) -> (T, T) {
+    (tuple.1, tuple.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::grid::{Grid, parse_grid};
+
+    fn example_grid() -> Grid<char> {
+        parse_grid(
+            "abcd
+efgh
+ijkl
+mnop",
+        )
+    }
+
+    #[test]
+    fn test_grid_iter() {
+        let v: Vec<_> = example_grid().iter().copied().collect();
+        assert_eq!(
+            v,
+            vec![
+                'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p'
+            ]
+        );
+    }
+
+    #[test]
+    fn test_grid_iter_vertical() {
+        let v: Vec<_> = example_grid().iter().vertical().copied().collect();
+        assert_eq!(
+            v,
+            vec![
+                'a', 'e', 'i', 'm', 'b', 'f', 'j', 'n', 'c', 'g', 'k', 'o', 'd', 'h', 'l', 'p'
+            ]
+        );
+    }
+
+    #[test]
+    fn test_grid_iter_bounds() {
+        let v: Vec<_> = example_grid()
+            .iter_bounds((1, 1), (3, 3))
+            .copied()
+            .collect();
+        assert_eq!(v, vec!['f', 'g', 'j', 'k']);
+        let v: Vec<_> = example_grid()
+            .iter_bounds((1, 1), (3, 3))
+            .vertical()
+            .copied()
+            .collect();
+        assert_eq!(v, vec!['f', 'j', 'g', 'k']);
+    }
+
+    #[test]
+    fn test_grid_with_coords() {
+        let v: Vec<_> = example_grid()
+            .iter_bounds((1, 1), (3, 3))
+            .vertical()
+            .with_coords()
+            .map(|(coord, letter)| (coord, *letter))
+            .collect();
+        assert_eq!(
+            v,
+            vec![((1, 1), 'f'), ((2, 1), 'j'), ((1, 2), 'g'), ((2, 2), 'k')]
+        );
+    }
 }

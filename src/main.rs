@@ -3,6 +3,7 @@
 #![feature(gen_blocks)]
 #![feature(macro_metavar_expr)]
 #![feature(int_roundings)]
+#![feature(type_changing_struct_update)]
 
 extern crate regex;
 
