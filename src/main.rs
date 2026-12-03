@@ -4,6 +4,7 @@
 #![feature(macro_metavar_expr)]
 #![feature(int_roundings)]
 #![feature(type_changing_struct_update)]
+#![feature(string_replace_in_place)]
 
 extern crate regex;
 

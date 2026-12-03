@@ -87,6 +87,19 @@ impl DeltaLoc {
             dc: dc.try_into().unwrap(),
         }
     }
+
+    pub fn rot_l(self) -> Self {
+        Self {
+            dr: -self.dc,
+            dc: self.dr,
+        }
+    }
+    pub fn rot_r(self) -> Self {
+        Self {
+            dr: self.dc,
+            dc: -self.dr,
+        }
+    }
 }
 impl Mul<i64> for DeltaLoc {
     type Output = DeltaLoc;
