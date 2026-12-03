@@ -55,6 +55,10 @@ pub enum OpCode {
     Mul,
     ReadInput,
     WriteOutput,
+    JumpIfTrue,
+    JumpIfFalse,
+    LessThan,
+    Equals,
     Halt,
 }
 
@@ -67,6 +71,10 @@ impl TryFrom<i64> for OpCode {
             2 => OpCode::Mul,
             3 => OpCode::ReadInput,
             4 => OpCode::WriteOutput,
+            5 => OpCode::JumpIfTrue,
+            6 => OpCode::JumpIfFalse,
+            7 => OpCode::LessThan,
+            8 => OpCode::Equals,
             99 => OpCode::Halt,
             _ => return Err(BadOpcode(value)),
         })
@@ -146,6 +154,34 @@ impl Program {
             OpCode::WriteOutput => {
                 let x = *self.read(modes)?;
                 self.output.push(x);
+            }
+            OpCode::JumpIfTrue => {
+                let val = *self.read(modes)?;
+                let addr = *self.read(modes)?;
+                if val != 0 {
+                    self.pc = usize::try_from(addr).or(Err(BadAddr))?;
+                }
+            }
+            OpCode::JumpIfFalse => {
+                let val = *self.read(modes)?;
+                let addr = *self.read(modes)?;
+                if val == 0 {
+                    self.pc = usize::try_from(addr).or(Err(BadAddr))?;
+                }
+            }
+            OpCode::LessThan => {
+                let a = *self.read(modes)?;
+                let b = *self.read(modes)?;
+                let mut out = self.read(modes)?;
+                let res = if a < b { 1 } else { 0 };
+                out.write(res)?;
+            }
+            OpCode::Equals => {
+                let a = *self.read(modes)?;
+                let b = *self.read(modes)?;
+                let mut out = self.read(modes)?;
+                let res = if a == b { 1 } else { 0 };
+                out.write(res)?;
             }
             OpCode::Halt => return Ok(StepResult::Halt),
         }
