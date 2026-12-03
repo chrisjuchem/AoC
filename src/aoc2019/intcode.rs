@@ -93,6 +93,7 @@ pub struct Program {
     input: VecDeque<i64>,
     output: Vec<i64>,
     relative_base: i64,
+    interactive: bool,
 }
 
 impl FromStr for Program {
@@ -117,12 +118,31 @@ impl Program {
             input: VecDeque::new(),
             output: vec![],
             relative_base: 0,
+            interactive: false,
         }
     }
 
     pub fn with_input(mut self, input: Vec<i64>) -> Self {
         self.input = VecDeque::from(input);
         self
+    }
+
+    pub fn add_ascii_input(&mut self, input: &str) {
+        self.input
+            .extend(input.chars().into_iter().map(|c| c as i64));
+    }
+
+    pub fn drain_ascii_ouput(&mut self) -> String {
+        self.output
+            .drain(..)
+            .map(|c| {
+                if (0..128).contains(&c) {
+                    c as u8 as char
+                } else {
+                    panic!("drain non-ascii")
+                }
+            })
+            .collect()
     }
 
     fn read(&mut self, code: &mut i64) -> R<Value<'_>> {
@@ -137,6 +157,28 @@ impl Program {
             ParamMode::Immediate => Value::Imm(val),
             ParamMode::Relative => Value::Ref(self.get_mut(self.relative_base + val)?),
         })
+    }
+
+    fn get_input(&mut self) -> R<i64> {
+        if self.interactive && self.input.is_empty() {
+            let mut line = String::new();
+            std::io::stdin().read_line(&mut line).unwrap();
+            self.add_ascii_input(&line);
+        }
+
+        self.input.pop_front().ok_or_else(|| {
+            // rollback instruction read so retry succeed
+            self.pc -= 1;
+            MissingInput
+        })
+    }
+
+    fn send_output(&mut self, n: i64) {
+        if self.interactive && (0..128).contains(&n) {
+            print!("{}", n as u8 as char)
+        } else {
+            self.output.push(n);
+        }
     }
 
     pub fn step(&mut self) -> R<StepResult> {
@@ -156,13 +198,13 @@ impl Program {
                 self.read(modes)?.write(a * b)?;
             }
             OpCode::ReadInput => {
-                let val = self.input.pop_front().ok_or(MissingInput)?;
+                let val = self.get_input()?;
                 let mut x = self.read(modes)?;
                 x.write(val)?;
             }
             OpCode::WriteOutput => {
                 let x = *self.read(modes)?;
-                self.output.push(x);
+                self.send_output(x);
             }
             OpCode::JumpIfTrue => {
                 let val = *self.read(modes)?;
@@ -216,6 +258,11 @@ impl Program {
             Ok(_) => self.get(0),
             Err(e) => Err(e),
         }
+    }
+
+    pub fn run_interactive(&mut self) -> R<&[i64]> {
+        self.interactive = true;
+        self.run()
     }
 
     pub fn set(&mut self, addr: impl N, val: i64) -> R<()> {
