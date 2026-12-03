@@ -1,15 +1,16 @@
 use crate::aoc2019::intcode::ProgramError::{
     BadAddr, BadOpcode, BadParamMode, MissingInput, WriteToImm,
 };
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::convert::{TryFrom, TryInto};
 use std::fmt::Debug;
 use std::ops::Deref;
 use std::str::FromStr;
 
 pub enum ParamMode {
-    Parameter,
+    Position,
     Immediate,
+    Relative,
 }
 
 impl TryFrom<i64> for ParamMode {
@@ -17,8 +18,9 @@ impl TryFrom<i64> for ParamMode {
 
     fn try_from(value: i64) -> Result<Self, Self::Error> {
         Ok(match value {
-            0 => ParamMode::Parameter,
+            0 => ParamMode::Position,
             1 => ParamMode::Immediate,
+            2 => ParamMode::Relative,
             _ => return Err(BadParamMode(value)),
         })
     }
@@ -59,6 +61,7 @@ pub enum OpCode {
     JumpIfFalse,
     LessThan,
     Equals,
+    AdjustRelativeBase,
     Halt,
 }
 
@@ -75,6 +78,7 @@ impl TryFrom<i64> for OpCode {
             6 => OpCode::JumpIfFalse,
             7 => OpCode::LessThan,
             8 => OpCode::Equals,
+            9 => OpCode::AdjustRelativeBase,
             99 => OpCode::Halt,
             _ => return Err(BadOpcode(value)),
         })
@@ -85,8 +89,10 @@ impl TryFrom<i64> for OpCode {
 pub struct Program {
     pc: usize,
     data: Vec<i64>,
+    other_data: HashMap<usize, i64>,
     input: VecDeque<i64>,
     output: Vec<i64>,
+    relative_base: i64,
 }
 
 impl FromStr for Program {
@@ -107,8 +113,10 @@ impl Program {
         Self {
             pc: 0,
             data,
+            other_data: HashMap::new(),
             input: VecDeque::new(),
             output: vec![],
+            relative_base: 0,
         }
     }
 
@@ -125,8 +133,9 @@ impl Program {
         let val = self.get(self.pc - 1)?;
 
         Ok(match ParamMode::try_from(mode).unwrap() {
-            ParamMode::Parameter => Value::Ref(self.get_mut(val)?),
+            ParamMode::Position => Value::Ref(self.get_mut(val)?),
             ParamMode::Immediate => Value::Imm(val),
+            ParamMode::Relative => Value::Ref(self.get_mut(self.relative_base + val)?),
         })
     }
 
@@ -183,6 +192,10 @@ impl Program {
                 let res = if a == b { 1 } else { 0 };
                 out.write(res)?;
             }
+            OpCode::AdjustRelativeBase => {
+                let offset = *self.read(modes)?;
+                self.relative_base += offset;
+            }
             OpCode::Halt => return Ok(StepResult::Halt),
         }
         Ok(StepResult::Continue)
@@ -219,9 +232,13 @@ impl Program {
             .ok_or(BadAddr)
     }
     pub fn get_mut(&mut self, addr: impl N) -> R<&mut i64> {
-        self.data
-            .get_mut(addr.try_into().or(Err(BadAddr))?)
-            .ok_or(BadAddr)
+        let uaddr = addr.try_into().or(Err(BadAddr))?;
+
+        let refr = self
+            .data
+            .get_mut(uaddr)
+            .unwrap_or(self.other_data.entry(uaddr).or_insert(0));
+        Ok(refr)
     }
 }
 
