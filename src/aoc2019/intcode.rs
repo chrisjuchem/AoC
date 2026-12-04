@@ -271,6 +271,15 @@ impl Program {
         self.run()
     }
 
+    pub fn run_with_input(&mut self, input: &[i64]) -> R<PartialOutput> {
+        self.add_input(input);
+        match self.run() {
+            Ok(_) => Ok(PartialOutput::Finished(self.drain_ouput())),
+            Err(MissingInput) => Ok(PartialOutput::Paused(self.drain_ouput())),
+            Err(e) => Err(e),
+        }
+    }
+
     pub fn set(&mut self, addr: impl N, val: i64) -> R<()> {
         *self
             .data
@@ -292,6 +301,22 @@ impl Program {
             .get_mut(uaddr)
             .unwrap_or(self.other_data.entry(uaddr).or_insert(0));
         Ok(refr)
+    }
+}
+
+pub enum PartialOutput {
+    Finished(Vec<i64>),
+    Paused(Vec<i64>),
+}
+impl PartialOutput {
+    pub fn output(&self) -> &[i64] {
+        match self {
+            PartialOutput::Finished(output) => output,
+            PartialOutput::Paused(output) => output,
+        }
+    }
+    pub fn is_finished(&self) -> bool {
+        matches!(self, PartialOutput::Finished(_))
     }
 }
 
