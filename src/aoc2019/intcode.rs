@@ -131,6 +131,9 @@ impl Program {
         self.input
             .extend(input.chars().into_iter().map(|c| c as i64));
     }
+    pub fn add_input(&mut self, input: &[i64]) {
+        self.input.extend(input);
+    }
 
     pub fn drain_ascii_ouput(&mut self) -> String {
         self.output
@@ -143,6 +146,9 @@ impl Program {
                 }
             })
             .collect()
+    }
+    pub fn drain_ouput(&mut self) -> Vec<i64> {
+        self.output.drain(..).collect()
     }
 
     fn read(&mut self, code: &mut i64) -> R<Value<'_>> {
