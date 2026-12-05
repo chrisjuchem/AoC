@@ -1,7 +1,23 @@
 use std::borrow::Borrow;
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use variadics_please::all_tuples_with_size;
+
+thread_local! { pub static DEBUG_PRINTING: Cell<bool> = const {Cell::new(false)}}
+#[macro_export]
+macro_rules! debug {
+    ($($args:expr),*) => {
+        if crate::util::DEBUG_PRINTING.get() {
+            println!($($args)*);
+        }
+    };
+    (inline $($args:expr),*) => {
+        if crate::util::DEBUG_PRINTING.get() {
+            print!($($args)*);
+        }
+    };
+}
 
 macro_rules! aoc_test {
     ($input1:expr, $part1:expr, $input2:expr, $part2:expr $(,)?) => {
