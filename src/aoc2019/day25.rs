@@ -4,6 +4,7 @@ use regex::Regex;
 
 use crate::aoc2019::intcode::Program;
 use crate::aoc2019::intcode::ProgramError::MissingInput;
+use crate::aoc2019::intcode::disassembler::disassemble;
 
 fn command(p: &mut Program, input: &str) -> String {
     print!("{input}");
@@ -166,6 +167,9 @@ pub fn part1(input: String) -> i64 {
 
 pub fn part2(input: String) -> u64 {
     let mut p = input.parse::<Program>().unwrap();
+
+    disassemble(&p);
+
     p.run_interactive().unwrap();
     0
 }

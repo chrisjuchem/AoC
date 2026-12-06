@@ -7,6 +7,9 @@ use std::fmt::Debug;
 use std::ops::Deref;
 use std::str::FromStr;
 
+#[path = "disassembler.rs"]
+pub mod disassembler;
+
 pub enum ParamMode {
     Position,
     Immediate,
