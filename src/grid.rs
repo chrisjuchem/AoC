@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 
+use std::borrow::Borrow;
 use std::convert::identity;
 use std::fmt::{Debug, Display};
 use std::ops::{Add, AddAssign, Mul, Sub};
@@ -74,7 +75,7 @@ impl AddAssign<DeltaLoc> for Loc {
     }
 }
 
-#[derive(Eq, PartialEq, Copy, Clone, Hash)]
+#[derive(Debug, Eq, PartialEq, Copy, Clone, Hash)]
 pub struct DeltaLoc {
     pub dr: i64,
     pub dc: i64,
@@ -129,6 +130,24 @@ pub fn diagonal_dirs() -> impl Iterator<Item = DeltaLoc> {
         DeltaLoc::new(1, -1),
     ]
     .into_iter()
+}
+
+// returns min, max
+pub fn bounds(i: impl IntoIterator<Item = impl Borrow<Loc>>) -> (Loc, Loc) {
+    let (min_r, max_r, min_c, max_c) = i.into_iter().fold(
+        (i64::MAX, i64::MIN, i64::MAX, i64::MIN),
+        |(min_r, max_r, min_c, max_c), loc| {
+            let loc = loc.borrow();
+            (
+                min_r.min(loc.r),
+                max_r.max(loc.r),
+                min_c.min(loc.c),
+                max_c.max(loc.c),
+            )
+        },
+    );
+
+    (Loc::new(min_r, min_c), Loc::new(max_r, max_c))
 }
 
 // pub struct Cell<'g, T> {

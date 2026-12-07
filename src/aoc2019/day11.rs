@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use crate::aoc2019::intcode::Program;
-use crate::grid::{DeltaLoc, Loc};
+use crate::grid::{DeltaLoc, Loc, bounds};
 
 fn paint(input: String, painted: &mut HashMap<Loc, i64>) {
     let mut cur = Loc::new(0, 0);
@@ -41,20 +41,10 @@ pub fn part2(input: String) -> u64 {
 
     paint(input, &mut painted);
 
-    let (min_r, max_r, min_c, max_c) = painted.keys().fold(
-        (i64::MAX, i64::MIN, i64::MAX, i64::MIN),
-        |(min_r, max_r, min_c, max_c), loc| {
-            (
-                min_r.min(loc.r),
-                max_r.max(loc.r),
-                min_c.min(loc.c),
-                max_c.max(loc.c),
-            )
-        },
-    );
+    let (min, max) = bounds(painted.keys());
 
-    for r in min_r..=max_r {
-        for c in min_c..=max_c {
+    for r in min.r..=max.r {
+        for c in min.c..=max.c {
             print!(
                 "{}",
                 if painted.get(&Loc::new(r, c)).unwrap_or(&0) == &1 {
