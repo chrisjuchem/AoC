@@ -1,6 +1,4 @@
-use good_lp::{
-    IntoAffineExpression, Solution, SolverModel, WithInitialSolution, constraint, variable,
-};
+use good_lp::{IntoAffineExpression, Solution, SolverModel, constraint, variable};
 use regex::Regex;
 use std::collections::{HashMap, HashSet};
 
@@ -308,8 +306,8 @@ fn mk_lp_problem(s: &str, target: &str) -> String {
             (
                 name,
                 (
-                    problem_vars.add(variable().integer()),
-                    problem_vars.add(variable().integer()),
+                    problem_vars.add(variable().min(0).max(30000)),
+                    problem_vars.add(variable().min(0).max(30000)),
                 ),
             )
         })
@@ -317,18 +315,7 @@ fn mk_lp_problem(s: &str, target: &str) -> String {
 
     let mut problem = problem_vars
         .minimise(vars[target].0)
-        .using(good_lp::solvers::microlp::microlp)
-        .with_initial_solution(
-            pts.iter()
-                .filter_map(|(n, pt)| match pt {
-                    Point::At(loc) => {
-                        let (v_r, v_c) = vars[n];
-                        Some([(v_r, loc.r as f64), (v_c, loc.c as f64)])
-                    }
-                    _ => None,
-                })
-                .flatten(),
-        );
+        .using(good_lp::solvers::microlp::microlp);
 
     for (name, p) in pts {
         match p {
@@ -429,14 +416,19 @@ E is at 10379,13888
 G is +0,-0 from H
 SHOVEL is between F and C
 F is at 9960,13817
-D is between E and B
-Z is at 1234,5678
-Z is between X and Y
-X is +10,+10 from Y",
+D is between E and B",
     String::from("10185,13797"),
-    String::from("1239,5683"),
+    "Q is at 1234,5678
+R is between Q and S
+R is -100,+100 from USELESS
+USELESS is between A and B
+Y is between X and Z
+S is -11,-11 from Z
+Y is +11,+11 from R",
+    //  Q <-x-> R <-x-> S
+    //          |       ^
+    //         +11     -11
+    //          v       |
+    //  X <-x-> Y <-x-> Z
+    String::from("1245,5689"),
 );
-// A 10606,13707
-// B 10623,13546
-// E 10379,13888
-// D
