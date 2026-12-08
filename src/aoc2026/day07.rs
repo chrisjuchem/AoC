@@ -420,11 +420,14 @@ D is between E and B",
     String::from("10185,13797"),
     "Q is at 1234,5678
 R is between Q and S
-R is -100,+100 from USELESS
-USELESS is between A and B
 Y is between X and Z
 S is -11,-11 from Z
-Y is +11,+11 from R",
+Y is +11,+11 from R
+R is -100,+100 from USELESS
+USELESS is between A and B
+I is +1,+1 from J
+NONINTEGER is between I and J
+",
     //  Q <-x-> R <-x-> S
     //          |       ^
     //         +11     -11
