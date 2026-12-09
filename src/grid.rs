@@ -3,7 +3,7 @@
 use std::borrow::Borrow;
 use std::convert::identity;
 use std::fmt::{Debug, Display};
-use std::ops::{Add, AddAssign, Mul, Sub};
+use std::ops::{Add, AddAssign, Mul, Neg, Sub};
 
 #[derive(Eq, PartialEq, Copy, Clone, Hash, Debug, Ord, PartialOrd)]
 pub struct Loc {
@@ -89,6 +89,10 @@ impl DeltaLoc {
         }
     }
 
+    pub const fn new_const(dr: i64, dc: i64) -> Self {
+        Self { dr, dc }
+    }
+
     pub fn rot_l(self) -> Self {
         Self {
             dr: -self.dc,
@@ -112,15 +116,24 @@ impl Mul<i64> for DeltaLoc {
         }
     }
 }
+impl Neg for DeltaLoc {
+    type Output = Self;
+
+    fn neg(self) -> Self::Output {
+        Self {
+            dr: -self.dr,
+            dc: -self.dc,
+        }
+    }
+}
+
+pub const UP: DeltaLoc = DeltaLoc::new_const(-1, 0);
+pub const LEFT: DeltaLoc = DeltaLoc::new_const(0, -1);
+pub const DOWN: DeltaLoc = DeltaLoc::new_const(1, 0);
+pub const RIGHT: DeltaLoc = DeltaLoc::new_const(0, 1);
 
 pub fn cardinal_dirs() -> impl Iterator<Item = DeltaLoc> {
-    [
-        DeltaLoc::new(1, 0),
-        DeltaLoc::new(0, 1),
-        DeltaLoc::new(-1, 0),
-        DeltaLoc::new(0, -1),
-    ]
-    .into_iter()
+    [UP, LEFT, DOWN, RIGHT].into_iter()
 }
 pub fn diagonal_dirs() -> impl Iterator<Item = DeltaLoc> {
     [
